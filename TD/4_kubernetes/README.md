@@ -105,7 +105,7 @@ yaml
 
 Que se passe-t-il ? Le kubelet appelle /healthy toutes les 10 s. En passant la sonde en « Fail », kuard répond 500. Un échec isolé est toléré : après 3 échecs consécutifs, le kubelet tue et redémarre le conteneur (RESTARTS passe de 0 à 1). Le pod garde son nom et son IP, seul le conteneur redémarre. L'historique de la sonde dans kuard repart à l'ID 1, et le port-forward est coupé (lost connection to pod).
 
-6. Requests & Limits
+#6. Requests & Limits
 
 pod-resources.yaml : pod avec liveness probe, plus :
 
@@ -133,3 +133,64 @@ Last State:     Terminated
   Exit Code:    137
 
 Dans kuard, la page ne répond plus, puis l'application revient avec 0 B de mémoire utilisée. Contrairement au CPU, qui est seulement ralenti (throttling), un dépassement de mémoire provoque l'arrêt du conteneur.
+#7. Déploiement du frontend du TD3
+
+L'image du frontend (nginx + index.html) n'avait pas été poussée au TD3. Elle a été reconstruite puis envoyée sur Artifact Registry.
+
+Dockerfile
+
+dockerfile
+FROM nginx:latest
+COPY index.html /usr/share/nginx/html/
+EXPOSE 80
+bash
+docker build . -t mon-frontend
+gcloud auth configure-docker europe-west1-docker.pkg.dev
+docker tag mon-frontend europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/frontend-2026:islem-mekni
+docker push europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/frontend-2026:islem-mekni
+
+frontend.yaml : un Deployment de 2 réplicas et un Service
+
+yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app: frontend-td3
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend-td3
+  template:
+    metadata:
+      labels:
+        app: frontend-td3
+    spec:
+      containers:
+      - name: frontend
+        image: europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/frontend-2026:islem-mekni
+        ports:
+        - name: http
+          containerPort: 80
+          protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector:
+    app: frontend-td3
+  ports:
+  - port: 80
+    targetPort: 80
+bash
+kubectl apply -f frontend.yaml
+kubectl get deployment,pod,svc
+kubectl port-forward svc/frontend 8080:80
+
+Résultat : les 2 pods frontend-7fc88b46df-* sont en Running derrière le Service frontend (ClusterIP 10.2.2.67, port 80). La page est accessible sur http://localhost:8080. Le port-forward vise le port 80, celui de nginx, et non 8080 comme pour kuard.
+
+Le cluster peut télécharger l'image parce qu'elle est stockée dans un registre accessible. Une image construite seulement en local ne suffirait pas.
