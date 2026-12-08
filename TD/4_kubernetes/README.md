@@ -133,6 +133,14 @@ Last State:     Terminated
   Exit Code:    137
 
 Dans kuard, la page ne répond plus, puis l'application revient avec 0 B de mémoire utilisée. Contrairement au CPU, qui est seulement ralenti (throttling), un dépassement de mémoire provoque l'arrêt du conteneur.
+
+
+
+
+
+
+
+
 #7. Déploiement du frontend du TD3
 
 L'image du frontend (nginx + index.html) n'avait pas été poussée au TD3. Elle a été reconstruite puis envoyée sur Artifact Registry.
