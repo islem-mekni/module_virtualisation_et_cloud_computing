@@ -19,7 +19,7 @@ html
 </head>
 <body>
   <div class="card">
-    <h1>Frontend d'Islem 🚀</h1>
+    <h1>Frontend d'Islem </h1>
     <p>Servi par nginx, déployé sur Kubernetes</p>
   </div>
 </body>
